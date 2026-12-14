@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>โปรแกรมบันทึกห้องพัก</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6f9; --card:#fff; --text:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+  --pri:#2563eb; --pri-d:#1d4ed8;
+  --free:#16a34a; --occ:#dc2626; --book:#d97706; --clean:#0891b2; --fix:#6b7280;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Sarabun,Tahoma,sans-serif;background:var(--bg);color:var(--text);font-size:16px}
+header{background:var(--pri);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between}
+header h1{margin:0;font-size:22px}
+header .today{opacity:.9}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button{border:0;background:none;padding:9px 14px;border-radius:8px;font:inherit;cursor:pointer;color:var(--muted)}
+nav button.active{background:#e0e7ff;color:var(--pri-d);font-weight:700}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.tab{display:none}.tab.active{display:block}
+.card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:#fff;border-radius:12px;padding:14px;border-left:5px solid var(--pri)}
+.stat b{display:block;font-size:26px}.stat span{color:var(--muted);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--muted);margin-bottom:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.room{border-radius:12px;padding:12px;color:#fff;cursor:pointer;min-height:110px;transition:transform .1s}
+.room:hover{transform:translateY(-2px)}
+.room .no{font-size:24px;font-weight:700}
+.room .st{font-size:13px;background:rgba(255,255,255,.25);display:inline-block;padding:1px 8px;border-radius:20px}
+.room .who{font-size:14px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s-free{background:var(--free)}.s-occ{background:var(--occ)}.s-book{background:var(--book)}.s-clean{background:var(--clean)}.s-fix{background:var(--fix)}
+label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff;color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.btn{border:0;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer;background:var(--pri);color:#fff}
+.btn:hover{background:var(--pri-d)}
+.btn.g{background:var(--free)}.btn.r{background:var(--occ)}.btn.o{background:var(--book)}.btn.c{background:var(--clean)}
+.btn.l{background:#e5e7eb;color:var(--text)}
+.btn.sm{padding:5px 10px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sum{background:#eff6ff;border-radius:10px;padding:12px;margin-top:12px;font-size:15px}
+.sum b{font-size:20px;color:var(--pri-d)}
+.tblwrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:#f8fafc;position:sticky;top:0}
+td.n,th.n{text-align:right}
+.tag{padding:2px 8px;border-radius:20px;font-size:12px;color:#fff}
+.t-in{background:var(--occ)}.t-book{background:var(--book)}.t-out{background:var(--free)}.t-cancel{background:var(--fix)}
+.due{color:var(--occ);font-weight:700}
+dialog{border:0;border-radius:14px;padding:0;width:min(560px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog .hd{padding:14px 18px;background:var(--pri);color:#fff;font-weight:700;font-size:18px}
+dialog .bd{padding:18px}
+.bar{height:22px;background:var(--pri);border-radius:4px;color:#fff;font-size:12px;padding:2px 6px;min-width:2px}
+.muted{color:var(--muted);font-size:14px}
+h2{margin:0 0 12px;font-size:19px}
+@media print{header,nav,.noprint{display:none}.tab{display:none!important}.tab.printme{display:block!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏨 โปรแกรมบันทึกห้องพัก</h1>
+  <div class="today" id="todayTxt"></div>
+</header>
+<nav id="nav">
+  <button data-tab="dash" class="active">ภาพรวมห้องพัก</button>
+  <button data-tab="checkin">เช็คอิน / จองห้อง</button>
+  <button data-tab="list">รายการเข้าพัก</button>
+  <button data-tab="report">รายงานรายได้</button>
+  <button data-tab="rooms">ตั้งค่าห้องพัก</button>
+  <button data-tab="backup">สำรองข้อมูล</button>
+</nav>
+<main>
+
+<!-- ภาพรวม -->
+<section class="tab active" id="tab-dash">
+  <div class="stats" id="stats"></div>
+  <div class="card">
+    <h2>สถานะห้องวันนี้ <span class="muted">(คลิกที่ห้องเพื่อเช็คอิน / เช็คเอาท์)</span></h2>
+    <div class="legend">
+      <span><i class="s-free"></i>ว่าง</span><span><i class="s-occ"></i>มีผู้เข้าพัก</span>
+      <span><i class="s-book"></i>จองไว้วันนี้</span><span><i class="s-clean"></i>รอทำความสะอาด</span><span><i class="s-fix"></i>ปิดซ่อม</span>
+    </div>
+    <div class="rooms" id="roomGrid"></div>
+  </div>
+  <div class="card">
+    <h2>ครบกำหนดเช็คเอาท์วันนี้ / เกินกำหนด</h2>
+    <div class="tblwrap"><table id="dueTbl"></table></div>
+  </div>
+</section>
+
+<!-- เช็คอิน -->
+<section class="tab" id="tab-checkin">
+  <div class="card">
+    <h2 id="formTitle">บันทึกการเข้าพัก</h2>
+    <form id="stayForm">
+      <input type="hidden" id="f_id">
+      <div class="grid">
+        <div><label>ประเภทรายการ</label>
+          <select id="f_status"><option value="in">เช็คอินทันที</option><option value="booked">จองล่วงหน้า</option></select></div>
+        <div><label>ห้อง *</label><select id="f_room" required></select></div>
+        <div><label>วันที่เข้าพัก *</label><input type="date" id="f_in" required></div>
+        <div><label>วันที่ออก (กำหนด) *</label><input type="date" id="f_out" required></div>
+      </div>
+      <div class="grid" style="margin-top:12px">
+        <div><label>ชื่อ-สกุลผู้เข้าพัก *</label><input id="f_name" required></div>
+        <div><label>เบอร์โทร</label><input id="f_phone" inputmode="tel"></div>
+        <div><label>เลขบัตรประชาชน / พาสปอร์ต</label><input id="f_idcard"></div>
+        <div><label>จำนวนผู้เข้าพัก (คน)</label><input type="number" id="f_people" min="1" value="1"></div>
+      </div>
+      <div class="grid" style="margin-top:12px">
+        <div><label>ราคาห้อง / คืน (บาท)</label><input type="number" id="f_price" min="0"></div>
+        <div><label>ค่าใช้จ่ายเพิ่ม (มินิบาร์ ฯลฯ)</label><input type="number" id="f_extra" min="0" value="0"></div>
+        <div><label>ส่วนลด (บาท)</label><input type="number" id="f_disc" min="0" value="0"></div>
+        <div><label>ชำระแล้ว / มัดจำ (บาท)</label><input type="number" id="f_paid" min="0" value="0"></div>
+      </div>
+      <div style="margin-top:12px"><label>หมายเหตุ</label><textarea id="f_note" rows="2"></textarea></div>
+      <div class="sum" id="f_sum"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn g" type="submit">💾 บันทึก</button>
+        <button class="btn l" type="button" id="f_reset">ล้างฟอร์ม</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- รายการ -->
+<section class="tab" id="tab-list">
+  <div class="card">
+    <h2>รายการเข้าพักทั้งหมด</h2>
+    <div class="row noprint" style="margin-bottom:12px">
+      <input id="q" placeholder="🔍 ค้นหาชื่อ / เบอร์ / ห้อง" style="max-width:260px">
+      <select id="qs" style="max-width:170px">
+        <option value="">ทุกสถานะ</option><option value="in">กำลังพัก</option><option value="booked">จองไว้</option>
+        <option value="out">เช็คเอาท์แล้ว</option><option value="cancel">ยกเลิก</option>
+      </select>
+      <input type="month" id="qm" style="max-width:170px" title="กรองตามเดือนที่เข้าพัก">
+      <button class="btn" id="csvBtn">📥 ส่งออก Excel (CSV)</button>
+    </div>
+    <div class="tblwrap"><table id="stayTbl"></table></div>
+  </div>
+</section>
+
+<!-- รายงาน -->
+<section class="tab" id="tab-report">
+  <div class="card">
+    <div class="row noprint" style="justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">รายงานรายได้ประจำเดือน</h2>
+      <div class="row"><input type="month" id="rm" style="max-width:180px"><button class="btn l" onclick="printTab('report')">🖨 พิมพ์</button></div>
+    </div>
+    <div class="stats" id="rStats"></div>
+    <h2>รายได้รายวัน</h2>
+    <div class="tblwrap"><table id="rDaily"></table></div>
+  </div>
+  <div class="card"><h2>แยกตามประเภทห้อง</h2><div class="tblwrap"><table id="rType"></table></div></div>
+  <p class="muted">* รายได้นับจากรายการที่ <b>เช็คเอาท์แล้ว</b> ตามวันที่เช็คเอาท์จริง / อัตราการเข้าพัก = คืนที่มีผู้พัก ÷ (จำนวนห้อง × จำนวนวันในเดือน)</p>
+</section>
+
+<!-- ห้อง -->
+<section class="tab" id="tab-rooms">
+  <div class="card">
+    <h2>เพิ่ม / แก้ไขห้องพัก</h2>
+    <form id="roomForm" class="grid">
+      <input type="hidden" id="r_id">
+      <div><label>เลขห้อง *</label><input id="r_no" required></div>
+      <div><label>ประเภทห้อง</label><input id="r_type" list="typeList" placeholder="เช่น เตียงเดี่ยว, เตียงคู่, VIP"><datalist id="typeList"></datalist></div>
+      <div><label>ราคา / คืน (บาท) *</label><input type="number" id="r_price" min="0" required></div>
+      <div><label>สถานะห้อง</label><select id="r_status"><option value="ready">พร้อมใช้</option><option value="cleaning">รอทำความสะอาด</option><option value="repair">ปิดซ่อม</option></select></div>
+      <div class="row" style="align-items:end"><button class="btn g" type="submit">💾 บันทึกห้อง</button><button class="btn l" type="button" id="r_reset">ล้าง</button></div>
+    </form>
+  </div>
+  <div class="card"><div class="tblwrap"><table id="roomTbl"></table></div></div>
+</section>
+
+<!-- สำรอง -->
+<section class="tab" id="tab-backup">
+  <div class="card">
+    <h2>สำรอง / กู้คืนข้อมูล</h2>
+    <p class="muted">ข้อมูลทั้งหมดเก็บไว้ในเบราว์เซอร์ของเครื่องนี้เท่านั้น ควรกด "สำรองข้อมูล" เป็นประจำ (เช่น ทุกสิ้นวัน) แล้วเก็บไฟล์ไว้ในแฟลชไดรฟ์หรือ Google Drive</p>
+    <div class="row">
+      <button class="btn" id="bkBtn">💾 สำรองข้อมูล (.json)</button>
+      <label class="btn o" style="color:#fff;margin:0">📂 กู้คืนจากไฟล์<input type="file" id="rsFile" accept=".json" hidden></label>
+      <button class="btn r" id="wipeBtn">🗑 ล้างข้อมูลทั้งหมด</button>
+    </div>
+    <p class="muted" id="storeInfo"></p>
+  </div>
+</section>
+</main>
+
+<dialog id="dlg"><div class="hd" id="dlgHd"></div><div class="bd" id="dlgBd"></div></dialog>
+
+<script>
+/* ===== ข้อมูล ===== */
+const KEY='roomRecord_v1';
+let DB={rooms:[],stays:[]};
+function load(){
+  try{const s=localStorage.getItem(KEY); if(s) DB=JSON.parse(s);}catch(e){}
+  if(!DB.rooms||!DB.rooms.length){
+    DB.rooms=[]; DB.stays=DB.stays||[];
+    for(let i=1;i<=10;i++) DB.rooms.push({id:uid(),no:String(100+i),type:i<=6?'เตียงเดี่ยว':(i<=9?'เตียงคู่':'VIP'),price:i<=6?500:(i<=9?700:1200),status:'ready'});
+    save();
+  }
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){alert('บันทึกไม่สำเร็จ: เบราว์เซอร์ไม่อนุญาตให้เก็บข้อมูล');}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+
+/* ===== ตัวช่วย ===== */
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return iso(d)};
+const nightsOf=(a,b)=>Math.max(1,Math.round((new Date(b+'T00:00')-new Date(a+'T00:00'))/864e5));
+const money=n=>(+n||0).toLocaleString('th-TH',{maximumFractionDigits:2});
+const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const thDate=s=>{if(!s)return'-';const[y,m,d]=s.split('-');return (+d)+' '+TH_M[m-1]+' '+(+y+543)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const roomById=id=>DB.rooms.find(r=>r.id===id)||{no:'?',type:'',price:0};
+function calc(s){
+  const end=s.status==='out'&&s.actualOut?s.actualOut:s.checkOut;
+  const n=nightsOf(s.checkIn,end);
+  const total=n*(+s.price||0)+(+s.extra||0)-(+s.discount||0);
+  return {nights:n,total,balance:total-(+s.paid||0)};
+}
+const ST_TXT={in:'กำลังพัก',booked:'จองไว้',out:'เช็คเอาท์แล้ว',cancel:'ยกเลิก'};
+const ST_CLS={in:'t-in',booked:'t-book',out:'t-out',cancel:'t-cancel'};
+
+function roomState(r){
+  const st=DB.stays.find(s=>s.roomId===r.id&&s.status==='in');
+  if(st) return {cls:'s-occ',txt:'มีผู้เข้าพัก',stay:st};
+  const bk=DB.stays.find(s=>s.roomId===r.id&&s.status==='booked'&&s.checkIn<=today());
+  if(bk) return {cls:'s-book',txt:'จองไว้',stay:bk};
+  if(r.status==='repair') return {cls:'s-fix',txt:'ปิดซ่อม'};
+  if(r.status==='cleaning') return {cls:'s-clean',txt:'รอทำความสะอาด'};
+  return {cls:'s-free',txt:'ว่าง'};
+}
+function roomBusy(roomId,a,b,exceptId){ // มีรายการทับช่วงวันหรือไม่
+  return DB.stays.find(s=>s.id!==exceptId&&s.roomId===roomId&&(s.status==='in'||s.status==='booked')&&a<s.checkOut&&s.checkIn<b);
+}
+
+/* ===== แท็บ ===== */
+$('nav').onclick=e=>{const t=e.target.dataset.tab; if(t) showTab(t)};
+function showTab(t){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+  document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t));
+  render();
+}
+function printTab(t){const el=$('tab-'+t);el.classList.add('printme');window.print();el.classList.remove('printme')}
+
+/* ===== ภาพรวม ===== */
+function renderDash(){
+  const states=DB.rooms.map(r=>({r,...roomState(r)}));
+  const cnt=c=>states.filter(x=>x.cls===c).length;
+  const t=today();
+  const todayIncome=DB.stays.filter(s=>s.status==='out'&&s.actualOut===t).reduce((a,s)=>a+calc(s).total,0);
+  const occ=DB.rooms.length?Math.round(cnt('s-occ')/DB.rooms.length*100):0;
+  $('stats').innerHTML=[
+    ['ห้องทั้งหมด',DB.rooms.length,'var(--pri)'],['ว่าง',cnt('s-free'),'var(--free)'],['มีผู้เข้าพัก',cnt('s-occ'),'var(--occ)'],
+    ['จองไว้วันนี้',cnt('s-book'),'var(--book)'],['รอทำความสะอาด',cnt('s-clean'),'var(--clean)'],
+    ['อัตราเข้าพัก',occ+'%','var(--pri)'],['รายได้วันนี้ (บาท)',money(todayIncome),'var(--free)']
+  ].map(([l,v,c])=>`<div class="stat" style="border-color:${c}"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('roomGrid').innerHTML=states.sort((a,b)=>a.r.no.localeCompare(b.r.no,'th',{numeric:true})).map(x=>`
+    <div class="room ${x.cls}" onclick="clickRoom('${x.r.id}')">
+      <div class="no">${esc(x.r.no)}</div>
+      <div class="st">${x.txt}</div>
+      <div class="who">${x.stay?'👤 '+esc(x.stay.name):esc(x.r.type)+' · '+money(x.r.price)+' ฿'}</div>
+      ${x.stay&&x.stay.status==='in'?`<div class="who">ออก ${thDate(x.stay.checkOut)}</div>`:''}
+    </div>`).join('')||'<p class="muted">ยังไม่มีห้อง — ไปที่ "ตั้งค่าห้องพัก"</p>';
+  const due=DB.stays.filter(s=>s.status==='in'&&s.checkOut<=t);
+  $('dueTbl').innerHTML=due.length?`<tr><th>ห้อง</th><th>ผู้เข้าพัก</th><th>เบอร์โทร</th><th>กำหนดออก</th><th class="n">ค้างชำระ</th><th></th></tr>`+
+    due.map(s=>`<tr><td>${esc(roomById(s.roomId).no)}</td><td>${esc(s.name)}</td><td>${esc(s.phone)}</td>
+    <td class="${s.checkOut<t?'due':''}">${thDate(s.checkOut)}${s.checkOut<t?' (เกินกำหนด)':''}</td>
+    <td class="n">${money(calc(s).balance)}</td><td><button class="btn sm r" onclick="openCheckout('${s.id}')">เช็คเอาท์</button></td></tr>`).join('')
+    :'<tr><td class="muted">ไม่มีรายการ</td></tr>';
+}
+function clickRoom(id){
+  const r=DB.rooms.find(x=>x.id===id), st=roomState(r);
+  if(st.stay&&st.stay.status==='in') return openCheckout(st.stay.id);
+  if(st.stay&&st.stay.status==='booked') return openDialog('ห้อง '+r.no+' — จองไว้',stayInfo(st.stay)+`
+    <div class="row" style="margin-top:14px"><button class="btn g" onclick="doCheckin('${st.stay.id}')">✅ เช็คอินเข้าพัก</button>
+    <button class="btn" onclick="editStay('${st.stay.id}')">แก้ไข</button><button class="btn r" onclick="cancelStay('${st.stay.id}')">ยกเลิกการจอง</button>
+    <button class="btn l" onclick="closeDialog()">ปิด</button></div>`);
+  if(r.status==='cleaning') return openDialog('ห้อง '+r.no,`<p>ห้องนี้รอทำความสะอาด</p><div class="row">
+    <button class="btn c" onclick="setRoomReady('${r.id}')">🧹 ทำความสะอาดเสร็จแล้ว</button><button class="btn l" onclick="closeDialog()">ปิด</button></div>`);
+  if(r.status==='repair') return openDialog('ห้อง '+r.no,`<p>ห้องนี้ปิดซ่อมอยู่</p><div class="row">
+    <button class="btn g" onclick="setRoomReady('${r.id}')">🔧 ซ่อมเสร็จ เปิดใช้งาน</button><button class="btn l" onclick="closeDialog()">ปิด</button></div>`);
+  newStay(r.id);
+}
+function setRoomReady(id){DB.rooms.find(r=>r.id===id).status='ready';save();closeDialog();render()}
+
+/* ===== ฟอร์มเข้าพัก ===== */
+function fillRoomSelect(sel){
+  $('f_room').innerHTML=DB.rooms.slice().sort((a,b)=>a.no.localeCompare(b.no,'th',{numeric:true}))
+    .map(r=>`<option value="${r.id}">${esc(r.no)} — ${esc(r.type)} (${money(r.price)} ฿)${r.status==='repair'?' [ปิดซ่อม]':''}</option>`).join('');
+  if(sel) $('f_room').value=sel;
+}
+function newStay(roomId){
+  showTab('checkin'); $('stayForm').reset(); $('f_id').value=''; $('formTitle').textContent='บันทึกการเข้าพัก';
+  fillRoomSelect(roomId); $('f_in').value=today(); $('f_out').value=addDays(today(),1);
+  $('f_price').value=roomById($('f_room').value).price; updSum(); $('f_name').focus();
+}
+function editStay(id){
+  closeDialog(); const s=DB.stays.find(x=>x.id===id); showTab('checkin');
+  $('formTitle').textContent='แก้ไขรายการ — '+s.name; fillRoomSelect(s.roomId);
+  $('f_id').value=s.id; $('f_status').value=s.status==='booked'?'booked':'in';
+  $('f_in').value=s.checkIn;$('f_out').value=s.checkOut;$('f_name').value=s.name;$('f_phone').value=s.phone||'';
+  $('f_idcard').value=s.idcard||'';$('f_people').value=s.people||1;$('f_price').value=s.price;$('f_extra').value=s.extra||0;
+  $('f_disc').value=s.discount||0;$('f_paid').value=s.paid||0;$('f_note').value=s.note||''; updSum();
+}
+function formStay(){return{checkIn:$('f_in').value,checkOut:$('f_out').value,price:+$('f_price').value||0,extra:+$('f_extra').value||0,discount:+$('f_disc').value||0,paid:+$('f_paid').value||0,status:'in'}}
+function updSum(){
+  const s=formStay(); if(!s.checkIn||!s.checkOut){$('f_sum').innerHTML='';return}
+  const c=calc(s);
+  $('f_sum').innerHTML=`${c.nights} คืน × ${money(s.price)} + ค่าใช้จ่ายเพิ่ม ${money(s.extra)} − ส่วนลด ${money(s.discount)}
+   = รวม <b>${money(c.total)}</b> บาท &nbsp;|&nbsp; ชำระแล้ว ${money(s.paid)} &nbsp;|&nbsp; คงค้าง <b style="color:${c.balance>0?'var(--occ)':'var(--free)'}">${money(c.balance)}</b> บาท`;
+}
+['f_in','f_out','f_price','f_extra','f_disc','f_paid'].forEach(i=>$(i).addEventListener('input',updSum));
+$('f_room').addEventListener('change',()=>{$('f_price').value=roomById($('f_room').value).price;updSum()});
+$('f_in').addEventListener('change',()=>{if($('f_out').value<=$('f_in').value)$('f_out').value=addDays($('f_in').value,1);updSum()});
+$('f_reset').onclick=()=>newStay();
+$('stayForm').onsubmit=e=>{
+  e.preventDefault();
+  const id=$('f_id').value, roomId=$('f_room').value, a=$('f_in').value, b=$('f_out').value;
+  if(b<=a) return alert('วันที่ออกต้องหลังวันที่เข้าพัก');
+  const clash=roomBusy(roomId,a,b,id);
+  if(clash) return alert(`ห้องนี้มีรายการของ "${clash.name}" ช่วง ${thDate(clash.checkIn)} – ${thDate(clash.checkOut)} อยู่แล้ว`);
+  const r=roomById(roomId);
+  if(r.status==='repair'&&!confirm('ห้องนี้ปิดซ่อมอยู่ ต้องการบันทึกต่อหรือไม่?')) return;
+  const data={roomId,checkIn:a,checkOut:b,name:$('f_name').value.trim(),phone:$('f_phone').value.trim(),idcard:$('f_idcard').value.trim(),
+    people:+$('f_people').value||1,price:+$('f_price').value||0,extra:+$('f_extra').value||0,discount:+$('f_disc').value||0,
+    paid:+$('f_paid').value||0,note:$('f_note').value.trim(),status:$('f_status').value};
+  if(id){const s=DB.stays.find(x=>x.id===id); if(s.status==='out'||s.status==='cancel') data.status=s.status; Object.assign(s,data);}
+  else DB.stays.push({id:uid(),createdAt:new Date().toISOString(),...data});
+  save(); alert('บันทึกเรียบร้อย'); showTab('dash');
+};
+
+/* ===== เช็คเอาท์ / ยกเลิก ===== */
+function stayInfo(s){
+  const c=calc(s), r=roomById(s.roomId);
+  return `<table>
+   <tr><td>ห้อง</td><td><b>${esc(r.no)}</b> (${esc(r.type)})</td></tr>
+   <tr><td>ผู้เข้าพัก</td><td>${esc(s.name)} (${s.people||1} คน)</td></tr>
+   <tr><td>เบอร์โทร</td><td>${esc(s.phone)||'-'}</td></tr>
+   <tr><td>เลขบัตร</td><td>${esc(s.idcard)||'-'}</td></tr>
+   <tr><td>เข้าพัก – ออก</td><td>${thDate(s.checkIn)} – ${thDate(s.status==='out'?s.actualOut:s.checkOut)} (${c.nights} คืน)</td></tr>
+   <tr><td>ค่าห้อง</td><td>${c.nights} × ${money(s.price)} = ${money(c.nights*s.price)}</td></tr>
+   <tr><td>เพิ่ม / ส่วนลด</td><td>+${money(s.extra)} / −${money(s.discount)}</td></tr>
+   <tr><td><b>รวมทั้งสิ้น</b></td><td><b>${money(c.total)} บาท</b></td></tr>
+   <tr><td>ชำระแล้ว</td><td>${money(s.paid)}</td></tr>
+   <tr><td>คงค้าง</td><td class="${c.balance>0?'due':''}">${money(c.balance)} บาท</td></tr>
+   ${s.note?`<tr><td>หมายเหตุ</td><td style="white-space:normal">${esc(s.note)}</td></tr>`:''}
+  </table>`;
+}
+function openCheckout(id){
+  const s=DB.stays.find(x=>x.id===id);
+  const preview={...s,status:'out',actualOut:today()};
+  const c=calc(preview);
+  openDialog('เช็คเอาท์ ห้อง '+roomById(s.roomId).no,stayInfo(preview)+`
+   <p class="muted">คำนวณตามวันออกจริงวันนี้ (${thDate(preview.actualOut)})</p>
+   <label>รับชำระเพิ่มตอนนี้ (บาท)</label><input type="number" id="co_pay" value="${Math.max(0,c.balance)}">
+   <div class="row" style="margin-top:14px">
+    <button class="btn r" onclick="doCheckout('${id}')">✅ ยืนยันเช็คเอาท์</button>
+    <button class="btn" onclick="editStay('${id}')">แก้ไขรายการ</button>
+    <button class="btn o" onclick="extendStay('${id}')">ขยายเวลา +1 คืน</button>
+    <button class="btn l" onclick="closeDialog()">ปิด</button></div>`);
+}
+function doCheckout(id){
+  const s=DB.stays.find(x=>x.id===id);
+  s.paid=(+s.paid||0)+(+$('co_pay').value||0);
+  s.actualOut=today(); s.status='out';
+  roomById(s.roomId).status='cleaning'; save(); closeDialog(); render();
+  openDialog('ใบเสร็จรับเงิน',receipt(s)+`<div class="row noprint" style="margin-top:14px"><button class="btn" onclick="printReceipt()">🖨 พิมพ์ใบเสร็จ</button><button class="btn l" onclick="closeDialog()">ปิด</button></div>`);
+}
+function receipt(s){return `<div id="rcpt"><div style="text-align:center"><b style="font-size:18px">ใบเสร็จรับเงิน</b><br><span class="muted">เลขที่ ${s.id.toUpperCase()} · ${thDate(today())}</span></div><br>${stayInfo(s)}</div>`}
+function printReceipt(){const w=window.open('','_blank');w.document.write(`<html><head><meta charset="utf-8"><title>ใบเสร็จ</title><style>body{font-family:Sarabun,Tahoma;padding:20px}td{padding:4px 8px}.muted{color:#666}</style></head><body>${$('rcpt').innerHTML}<br><br>ลงชื่อ ........................................ ผู้รับเงิน</body></html>`);w.document.close();w.print()}
+function extendStay(id){const s=DB.stays.find(x=>x.id===id);s.checkOut=addDays(s.checkOut,1);save();openCheckout(id);render()}
+function doCheckin(id){const s=DB.stays.find(x=>x.id===id);s.status='in';save();closeDialog();render()}
+function cancelStay(id){if(!confirm('ยืนยันยกเลิกรายการนี้?'))return;DB.stays.find(x=>x.id===id).status='cancel';save();closeDialog();render()}
+function delStay(id){if(!confirm('ลบรายการนี้ถาวร? (กู้คืนไม่ได้)'))return;DB.stays=DB.stays.filter(x=>x.id!==id);save();render()}
+function viewStay(id){const s=DB.stays.find(x=>x.id===id);
+  openDialog('รายละเอียด — '+ST_TXT[s.status],stayInfo(s)+`<div class="row" style="margin-top:14px">
+  ${s.status==='in'?`<button class="btn r" onclick="openCheckout('${id}')">เช็คเอาท์</button>`:''}
+  ${s.status==='booked'?`<button class="btn g" onclick="doCheckin('${id}')">เช็คอิน</button><button class="btn r" onclick="cancelStay('${id}')">ยกเลิก</button>`:''}
+  ${s.status==='out'?`<button class="btn" onclick="openDialog('ใบเสร็จรับเงิน',receipt(DB.stays.find(x=>x.id==='${id}'))+'<div class=row style=margin-top:14px><button class=btn onclick=printReceipt()>🖨 พิมพ์</button></div>')">🧾 ใบเสร็จ</button>`:''}
+  <button class="btn" onclick="editStay('${id}')">แก้ไข</button><button class="btn l" onclick="closeDialog()">ปิด</button></div>`)}
+
+/* ===== รายการ ===== */
+function filteredStays(){
+  const q=$('q').value.trim().toLowerCase(), st=$('qs').value, m=$('qm').value;
+  return DB.stays.filter(s=>(!st||s.status===st)&&(!m||s.checkIn.startsWith(m))&&
+    (!q||(s.name+' '+(s.phone||'')+' '+roomById(s.roomId).no).toLowerCase().includes(q)))
+    .sort((a,b)=>b.checkIn.localeCompare(a.checkIn));
+}
+function renderList(){
+  const rows=filteredStays();
+  $('stayTbl').innerHTML=`<tr><th>เข้าพัก</th><th>ออก</th><th>ห้อง</th><th>ผู้เข้าพัก</th><th>เบอร์โทร</th><th class="n">คืน</th><th class="n">รวม (฿)</th><th class="n">ค้าง (฿)</th><th>สถานะ</th><th></th></tr>`+
+   (rows.map(s=>{const c=calc(s);return `<tr><td>${thDate(s.checkIn)}</td><td>${thDate(s.status==='out'?s.actualOut:s.checkOut)}</td>
+   <td>${esc(roomById(s.roomId).no)}</td><td>${esc(s.name)}</td><td>${esc(s.phone)}</td><td class="n">${c.nights}</td>
+   <td class="n">${money(c.total)}</td><td class="n ${c.balance>0&&s.status!=='cancel'?'due':''}">${money(c.balance)}</td>
+   <td><span class="tag ${ST_CLS[s.status]}">${ST_TXT[s.status]}</span></td>
+   <td><button class="btn sm" onclick="viewStay('${s.id}')">ดู</button> <button class="btn sm l" onclick="delStay('${s.id}')">ลบ</button></td></tr>`}).join('')
+   ||'<tr><td colspan="10" class="muted">ไม่พบรายการ</td></tr>');
+}
+['q','qs','qm'].forEach(i=>$(i).addEventListener('input',renderList));
+$('csvBtn').onclick=()=>{
+  const head=['วันเข้าพัก','วันออก','ห้อง','ประเภทห้อง','ชื่อ-สกุล','เบอร์โทร','เลขบัตร','จำนวนคน','จำนวนคืน','ราคา/คืน','ค่าใช้จ่ายเพิ่ม','ส่วนลด','รวม','ชำระแล้ว','คงค้าง','สถานะ','หมายเหตุ'];
+  const lines=filteredStays().map(s=>{const c=calc(s),r=roomById(s.roomId);return[s.checkIn,s.status==='out'?s.actualOut:s.checkOut,r.no,r.type,s.name,s.phone,s.idcard,s.people,c.nights,s.price,s.extra,s.discount,c.total,s.paid,c.balance,ST_TXT[s.status],s.note]});
+  const csv=[head,...lines].map(l=>l.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  download('﻿'+csv,'รายการเข้าพัก_'+today()+'.csv','text/csv');
+};
+function download(text,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+
+/* ===== รายงาน ===== */
+function renderReport(){
+  if(!$('rm').value) $('rm').value=today().slice(0,7);
+  const m=$('rm').value,[y,mo]=m.split('-').map(Number), days=new Date(y,mo,0).getDate();
+  const done=DB.stays.filter(s=>s.status==='out'&&s.actualOut&&s.actualOut.startsWith(m));
+  const income=done.reduce((a,s)=>a+calc(s).total,0), owe=done.reduce((a,s)=>a+Math.max(0,calc(s).balance),0);
+  // คืนที่มีผู้พักในเดือนนี้ (นับทุกรายการที่ไม่ยกเลิก)
+  let occN=0; const daily={};
+  for(let d=1;d<=days;d++) daily[m+'-'+pad(d)]={inc:0,n:0};
+  DB.stays.filter(s=>s.status==='in'||s.status==='out').forEach(s=>{
+    let end=s.status==='out'?s.actualOut:s.checkOut;
+    if(end<=s.checkIn) end=addDays(s.checkIn,1); // ออกวันเดียวกัน นับ 1 คืน
+    for(let d=s.checkIn;d<end;d=addDays(d,1)) if(daily[d]){daily[d].n++;occN++}
+  });
+  done.forEach(s=>daily[s.actualOut].inc+=calc(s).total);
+  const rate=DB.rooms.length?(occN/(DB.rooms.length*days)*100).toFixed(1):0;
+  $('rStats').innerHTML=[['รายได้รวม (บาท)',money(income),'var(--free)'],['จำนวนรายการเช็คเอาท์',done.length,'var(--pri)'],
+    ['คืนที่มีผู้พัก',occN,'var(--book)'],['อัตราการเข้าพัก',rate+'%','var(--clean)'],['ยอดค้างชำระ (บาท)',money(owe),'var(--occ)']]
+    .map(([l,v,c])=>`<div class="stat" style="border-color:${c}"><b>${v}</b><span>${l}</span></div>`).join('');
+  const max=Math.max(1,...Object.values(daily).map(x=>x.inc));
+  $('rDaily').innerHTML='<tr><th>วันที่</th><th class="n">ห้องที่มีผู้พัก</th><th class="n">รายได้ (฿)</th><th style="width:40%"></th></tr>'+
+    Object.entries(daily).filter(([,v])=>v.inc||v.n).map(([d,v])=>`<tr><td>${thDate(d)}</td><td class="n">${v.n}</td><td class="n">${money(v.inc)}</td>
+    <td><div class="bar" style="width:${v.inc/max*100}%"></div></td></tr>`).join('')+
+    (Object.values(daily).some(v=>v.inc||v.n)?'':'<tr><td colspan="4" class="muted">ไม่มีข้อมูลในเดือนนี้</td></tr>');
+  const byType={};
+  done.forEach(s=>{const t=roomById(s.roomId).type||'ไม่ระบุ';byType[t]=byType[t]||{c:0,n:0,inc:0};const c=calc(s);byType[t].c++;byType[t].n+=c.nights;byType[t].inc+=c.total});
+  $('rType').innerHTML='<tr><th>ประเภทห้อง</th><th class="n">จำนวนรายการ</th><th class="n">จำนวนคืน</th><th class="n">รายได้ (฿)</th><th class="n">สัดส่วน</th></tr>'+
+    (Object.entries(byType).map(([t,v])=>`<tr><td>${esc(t)}</td><td class="n">${v.c}</td><td class="n">${v.n}</td><td class="n">${money(v.inc)}</td><td class="n">${income?(v.inc/income*100).toFixed(1):0}%</td></tr>`).join('')
+    ||'<tr><td colspan="5" class="muted">ไม่มีข้อมูล</td></tr>');
+}
+$('rm').addEventListener('input',renderReport);
+
+/* ===== ห้องพัก ===== */
+function renderRooms(){
+  $('typeList').innerHTML=[...new Set(DB.rooms.map(r=>r.type).filter(Boolean))].map(t=>`<option value="${esc(t)}">`).join('');
+  const SS={ready:'พร้อมใช้',cleaning:'รอทำความสะอาด',repair:'ปิดซ่อม'};
+  $('roomTbl').innerHTML='<tr><th>เลขห้อง</th><th>ประเภท</th><th class="n">ราคา/คืน</th><th>สถานะห้อง</th><th>สถานะวันนี้</th><th></th></tr>'+
+   DB.rooms.slice().sort((a,b)=>a.no.localeCompare(b.no,'th',{numeric:true})).map(r=>`<tr><td><b>${esc(r.no)}</b></td><td>${esc(r.type)}</td>
+   <td class="n">${money(r.price)}</td><td>${SS[r.status]||'-'}</td><td>${roomState(r).txt}</td>
+   <td><button class="btn sm" onclick="editRoom('${r.id}')">แก้ไข</button> <button class="btn sm l" onclick="delRoom('${r.id}')">ลบ</button></td></tr>`).join('');
+}
+function editRoom(id){const r=DB.rooms.find(x=>x.id===id);$('r_id').value=r.id;$('r_no').value=r.no;$('r_type').value=r.type;$('r_price').value=r.price;$('r_status').value=r.status;$('r_no').focus()}
+function delRoom(id){
+  if(DB.stays.some(s=>s.roomId===id&&(s.status==='in'||s.status==='booked'))) return alert('ลบไม่ได้: ห้องนี้มีผู้พักหรือมีการจองอยู่');
+  if(confirm('ลบห้องนี้? (ประวัติการเข้าพักเดิมยังอยู่)')){DB.rooms=DB.rooms.filter(r=>r.id!==id);save();render()}
+}
+$('roomForm').onsubmit=e=>{
+  e.preventDefault(); const id=$('r_id').value, no=$('r_no').value.trim();
+  if(DB.rooms.some(r=>r.no===no&&r.id!==id)) return alert('มีเลขห้องนี้แล้ว');
+  const data={no,type:$('r_type').value.trim(),price:+$('r_price').value||0,status:$('r_status').value};
+  if(id) Object.assign(DB.rooms.find(r=>r.id===id),data); else DB.rooms.push({id:uid(),...data});
+  save(); $('roomForm').reset(); $('r_id').value=''; render();
+};
+$('r_reset').onclick=()=>{$('roomForm').reset();$('r_id').value=''};
+
+/* ===== สำรองข้อมูล ===== */
+$('bkBtn').onclick=()=>download(JSON.stringify(DB,null,1),'สำรองข้อมูลห้องพัก_'+today()+'.json','application/json');
+$('rsFile').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
+  rd.onload=()=>{try{const d=JSON.parse(rd.result); if(!Array.isArray(d.rooms)||!Array.isArray(d.stays)) throw 0;
+    if(confirm(`กู้คืน: ${d.rooms.length} ห้อง, ${d.stays.length} รายการ\nข้อมูลปัจจุบันจะถูกแทนที่ ยืนยัน?`)){DB=d;save();render();alert('กู้คืนเรียบร้อย')}}
+    catch(_){alert('ไฟล์ไม่ถูกต้อง')} e.target.value=''};
+  rd.readAsText(f);
+};
+$('wipeBtn').onclick=()=>{if(confirm('ล้างข้อมูลทั้งหมด? แนะนำให้สำรองข้อมูลก่อน')&&confirm('ยืนยันอีกครั้ง — กู้คืนไม่ได้')){DB={rooms:[],stays:[]};save();load();render()}};
+
+/* ===== Dialog ===== */
+function openDialog(h,b){$('dlgHd').textContent=h;$('dlgBd').innerHTML=b;if(!$('dlg').open)$('dlg').showModal()}
+function closeDialog(){if($('dlg').open)$('dlg').close()}
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))closeDialog()});
+
+/* ===== Render ===== */
+function render(){
+  $('todayTxt').textContent='วันนี้: '+thDate(today());
+  renderDash(); renderList(); renderReport(); renderRooms();
+  $('storeInfo').textContent=`ข้อมูลปัจจุบัน: ${DB.rooms.length} ห้อง, ${DB.stays.length} รายการเข้าพัก`;
+}
+load(); fillRoomSelect(); newStayInit(); render();
+function newStayInit(){$('f_in').value=today();$('f_out').value=addDays(today(),1);$('f_price').value=roomById($('f_room').value).price;updSum()}
+</script>
+</body>
+</html>
